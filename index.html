@@ -76,7 +76,7 @@
     <button id="loginBtn" class="primary">Войти</button>
     <button id="loginAsAdmin" class="mini">Войти как админ (demo)</button>
   </div>
-  <div class="note">Пациентский режим: добавьте <code>#patient</code> к ссылке. Самозапись доступна 17:00–21:00.</div>
+  <div class="note">Пациентский режим: добавьте <code>#patient</code> к ссылке. Онлайн-запись доступна круглосуточно.</div>
 </div>
 
 <header id="appHeader" class="hidden">
@@ -172,12 +172,12 @@ Google карты: https://goo.gl/maps/JxfgAfZjDR8GvZQd7
   <div class="banner" id="gate" style="display:none">
     <b id="gateTitle">Онлайн-запись закрыта</b>
     <div id="gateMsg" class="note"></div>
-    <div class="note" style="margin-top:6px">Самозапись доступна ежедневно с 17:00 до 21:00 (Азия/Алматы). В остальное время обратитесь к регистратуре.</div>
+    <div class="note" style="margin-top:6px">Онлайн-запись доступна круглосуточно.</div>
   </div>
 
   <div id="patientUI" class="hidden">
     <div class="banner">
-      <b>Онлайн-запись (17:00–21:00)</b>
+      <b>Онлайн-запись (круглосуточно)</b>
       <div class="note">Выберите кабинет, время, услугу и (по желанию) врача. Тип: Платный или По направлению.</div>
     </div>
     <div class="banner">
@@ -238,7 +238,7 @@ Google карты: https://goo.gl/maps/JxfgAfZjDR8GvZQd7
   </div>
 </dialog>
 
-<footer>Финальная сборка: врачи и лаборанты встроены. Самозапись 17:00–21:00. CSV-импорт тарифов. Адрес с картами в каждом сообщении.</footer>
+<footer>Финальная сборка: врачи и лаборанты встроены. Онлайн-запись 24/7. CSV-импорт тарифов. Адрес с картами в каждом сообщении.</footer>
 
 <script>
 function pad(n){return String(n).padStart(2,'0')}
@@ -390,11 +390,7 @@ document.getElementById('labsToCsv').onclick = ()=>{ const csv=loadLabs().map(n=
 document.getElementById('labsToDoc').onclick = ()=>{ const html='<html><head><meta charset="utf-8"></head><body><h2>Список рентген-лаборантов</h2><ul>'+loadLabs().map(n=>'<li>'+n+'</li>').join('')+'</ul></body></html>'; const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([html],{type:"application/msword"})); a.download='lab_techs.doc'; a.click(); };
 
 /*** Access rules ***/
-function canWrite(role, minute){
-  if (role==="admin" || role==="doctor" || role==="chieflab") return true;
-  if (role==="registrar") return minute>=toMinutes(7,0) && minute<toMinutes(17,0);
-  return false;
-}
+function canWrite(role, minute){ return (role==='admin'||role==='doctor'||role==='chieflab'||role==='registrar'); }
 
 /*** Storage per day/room ***/
 function kDay(d, room){ return "lc:"+d+":"+room }
@@ -547,10 +543,10 @@ const gate = document.getElementById('gate');
 const gateTitle = document.getElementById('gateTitle');
 const gateMsg = document.getElementById('gateMsg');
 const patientUI = document.getElementById('patientUI');
-function withinWindow(){ const now=new Date(); const total=now.getHours()*60+now.getMinutes(); return total>=PS && total<PE; }
+function withinWindow(){ return true; }
 function showGate(){
   if(!gate) return;
-  gate.style.display='block';
+  gate.style.display='none';
   patientUI?.classList.add('hidden');
   const now=new Date(); const total=now.getHours()*60+now.getMinutes();
   if (total<PS){ const mins=PS-total, hh=Math.floor(mins/60), mm=mins%60; gateTitle.textContent="Онлайн-запись ещё не открыта"; gateMsg.textContent="Откроется сегодня в 17:00. До начала осталось: " + (hh? (hh+" ч "):"") + pad(mm) + " мин."; }
@@ -567,7 +563,7 @@ function renderPatientInit(){
   if (!isPatient){ document.getElementById('patientMain').classList.add('hidden'); document.getElementById('adminMain').classList.remove('hidden'); return; }
   document.getElementById('adminMain').classList.add('hidden');
   document.getElementById('patientMain').classList.remove('hidden');
-  if (withinWindow()) showPatientUI(); else showGate();
+  showPatientUI();
   setInterval(()=>{ const open=withinWindow(); if (open && gate.style.display!=='none') showPatientUI(); if (!open && gate.style.display==='none') showGate(); }, 30000);
 }
 
