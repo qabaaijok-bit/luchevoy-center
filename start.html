@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Лучевой центр — вход</title>
+<script>
+// Правила перехода:
+// 1) Если есть ?patient — сразу в режим пациента (#patient)
+// 2) Если есть ?admin — сразу в админку (автовход)
+// 3) Без параметров: с 17:00 до 21:00 -> пациент; иначе -> админ (автовход)
+(function(){
+  function go(url){ window.location.replace(url); }
+  var base = 'index.html';
+  var auto = 'index_autologin.html';
+  var qs = window.location.search || '';
+  if (qs.indexOf('patient') !== -1) { go(base + '#patient'); return; }
+  if (qs.indexOf('admin') !== -1) { go('index_autologin.html'); return; }
+  var now = new Date();
+  var m = now.getHours()*60 + now.getMinutes();
+  if (m >= 17*60 && m < 21*60) { go(base + '#patient'); }
+  else { go(auto); }
+})();
+</script>
+<noscript>
+  <meta http-equiv="refresh" content="0; url=index_autologin.html">
+</noscript>
+</head>
+<body style="font-family:system-ui;background:#fff7fa;color:#2b2b2b">
+Переходим...
+</body>
+</html>

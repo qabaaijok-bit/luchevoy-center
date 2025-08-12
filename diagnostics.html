@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Диагностика — Лучевой центр</title>
+<style>
+  body{font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif;background:#fff7fa;margin:0;color:#2b2b2b}
+  main{max-width:900px;margin:20px auto;padding:16px;background:#fff;border:1px solid #f3d6e1;border-radius:12px}
+  h1{margin:0 0 10px 0}
+  .row{display:grid;grid-template-columns:260px 1fr;gap:10px;padding:6px 0;border-bottom:1px dashed #f3d6e1}
+  .row b{color:#8a5c70}
+  .ok{color:#2e7d32}
+  .warn{color:#b26a00}
+  .bad{color:#c62828}
+  button{padding:8px 12px;border:1px solid #f3d6e1;border-radius:8px;background:#ff80b3;color:#fff;cursor:pointer}
+  code{background:#fff0f6;padding:2px 6px;border-radius:6px}
+  .hint{color:#6f6f7a}
+  .section{margin-top:16px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Диагностика — Лучевой центр</h1>
+  <div class="section">
+    <div class="row"><b>Текущее время</b><div id="now"></div></div>
+    <div class="row"><b>Окно самозаписи</b><div>17:00–21:00 (локальное время вашего устройства)</div></div>
+    <div class="row"><b>Сейчас в окне 17–21?</b><div id="inwin"></div></div>
+    <div class="row"><b>Хэш ссылки</b><div id="hash"></div></div>
+    <div class="row"><b>Параметры URL</b><div id="search"></div></div>
+    <div class="row"><b>localStorage доступен?</b><div id="lsok"></div></div>
+    <div class="row"><b>Сессия</b><div id="sess"></div></div>
+    <div class="row"><b>Список врачей (lc:doctors)</b><div id="docs"></div></div>
+    <div class="row"><b>Список лаборантов (lc:labs)</b><div id="labs"></div></div>
+  </div>
+  <div class="section">
+    <button id="goAdmin">Открыть админку (автовход)</button>
+    <button id="goPatient">Открыть режим пациента</button>
+    <button id="clearSess" style="background:#ff6b6b;border-color:#ff6b6b">Очистить сессию/данные</button>
+  </div>
+  <p class="hint">Если «localStorage доступен — нет», откройте сайт в обычном окне (не инкогнито) и разрешите сохранение данных.</p>
+</main>
+<script>
+function pad(n){return String(n).padStart(2,'0')}
+function toMinutes(h,m){return h*60+m}
+const PS=17*60, PE=21*60;
+
+function upd(){
+  const now=new Date();
+  const total=now.getHours()*60+now.getMinutes();
+  document.getElementById('now').textContent = now.toString();
+  document.getElementById('inwin').innerHTML = (total>=PS && total<PE) ? '<span class="ok">ДА — самозапись должна быть открыта</span>' : '<span class="bad">НЕТ — сейчас вне окна, пациентская ссылка будет закрыта</span>';
+  document.getElementById('hash').textContent = location.hash || '(нет)';
+  document.getElementById('search').textContent = location.search || '(нет)';
+  let lsok = true;
+  try{ localStorage.setItem('diag:test','1'); localStorage.removeItem('diag:test'); }catch(e){ lsok=false; }
+  document.getElementById('lsok').innerHTML = lsok? '<span class="ok">да</span>' : '<span class="bad">нет</span>';
+  let sess=null;
+  try{ sess = JSON.parse(localStorage.getItem('lc:session')||'null'); }catch(e){}
+  document.getElementById('sess').textContent = sess? (sess.name+' ('+sess.role+')') : '(нет)';
+  document.getElementById('docs').textContent = (localStorage.getItem('lc:doctors')||'(пусто)').slice(0,300);
+  document.getElementById('labs').textContent = (localStorage.getItem('lc:labs')||'(пусто)').slice(0,300);
+}
+upd();
+setInterval(upd, 15000);
+
+document.getElementById('goAdmin').onclick = ()=> location.href = 'index_autologin.html';
+document.getElementById('goPatient').onclick = ()=> location.href = 'index.html#patient';
+document.getElementById('clearSess').onclick = ()=> { localStorage.removeItem('lc:session'); localStorage.removeItem('lc:users'); alert('Очищено. Перезапустите админку.'); };
+</script>
+</body>
+</html>

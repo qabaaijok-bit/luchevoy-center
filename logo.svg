@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="260" height="60" viewBox="0 0 260 60">
+  <rect rx="10" ry="10" x="0" y="0" width="260" height="60" fill="#ff80b3"/>
+  <text x="30" y="38" font-family="Inter,Arial,sans-serif" font-size="24" fill="#ffffff">Лучевой центр</text>
+  <circle cx="20" cy="30" r="10" fill="#ffffff"/>
+</svg>

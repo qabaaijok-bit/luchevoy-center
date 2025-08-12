@@ -1,0 +1,699 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Лучевой центр — финальная сборка (врачи + лаборанты встроены)</title>
+<style>
+  :root{ --bg:#fff7fa; --panel:#ffffff; --line:#f3d6e1; --text:#2b2b2b; --muted:#6f6f7a;
+         --brand:#ff80b3; --ok:#4caf50; --warn:#ffb020; --danger:#ff6b6b;
+         --booked:#ffd9e6; --arrived:#d9f1df; --noshow:#ffe0e0; }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Noto Sans,sans-serif;background:#fff7fa;color:#2b2b2b}
+  header{padding:14px 16px;position:sticky;top:0;background:linear-gradient(0deg,#fff7fa,#fff);border-bottom:1px solid #f3d6e1;z-index:5}
+  h1{margin:0 0 8px 0;font-size:20px}
+  .controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  input,select,button,textarea{background:#ffffff;color:#2b2b2b;border:1px solid #f3d6e1;border-radius:10px;padding:8px 10px;font-size:14px}
+  button{cursor:pointer}
+  button.primary{background:#ff80b3;border-color:#ff80b3;color:#fff;font-weight:600}
+  button.danger{background:#ff6b6b;border-color:#ff6b6b;color:#fff}
+  main{padding:16px}
+  .legend{display:flex;gap:8px;align-items:center;margin:8px 0 12px 0;color:#6f6f7a;font-size:13px}
+  .legend span{padding:4px 8px;border:1px solid #f3d6e1;border-radius:999px;background:#fff}
+  .grid{display:grid;grid-template-columns:110px 1fr;border:1px solid #f3d6e1;border-radius:14px;overflow:hidden;background:#fff}
+  .time-col{background:#fff0f6}
+  .slot-col{background:#fff}
+  .row{display:flex;align-items:center;height:32px;border-bottom:1px dashed #f0c7d7;font-size:13px}
+  .row.time{justify-content:flex-end;padding-right:8px;color:#9a8290;font-weight:700}
+  .row.slot{padding:0 10px;gap:8px}
+  .row:nth-child(4n+1){background:#fff5f9}
+  .pill{flex:1;height:24px;display:flex;align-items:center;gap:8px;padding:0 10px;border-radius:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1px solid transparent}
+  .free{color:#9a8290}
+  .booked{background:#ffd9e6;border-color:#f4bdd2}
+  .arrived{background:#d9f1df;border-color:#b9e2c0}
+  .noshow{background:#ffe0e0;border-color:#f1b3b3}
+  .cancelled{opacity:.55;filter:grayscale(40%)}
+  .pill:hover{outline:2px solid #f1c3d3}
+  .label{padding:2px 8px;border-radius:999px;border:1px solid #f1c3d3;font-size:11px;color:#8a5c70;background:#fff}
+  .muted{color:#6f6f7a;font-size:12px}
+  footer{padding:12px 16px;color:#6f6f7a;font-size:12px}
+  dialog{border:none;border-radius:14px;padding:0;max-width:900px;width:calc(100% - 24px);background:#fff;color:#2b2b2b;box-shadow:0 20px 60px rgba(0,0,0,.15)}
+  .dlg{padding:16px}
+  .dlg h3{margin:0 0 8px 0}
+  .form{display:grid;gap:10px}
+  .form.two{grid-template-columns:1fr 1fr}
+  .form label{display:grid;gap:6px;font-size:13px}
+  .actions{display:flex;justify-content:space-between;gap:8px;padding:12px 16px;border-top:1px solid #f3d6e1;background:#fff5f8;border-radius:0 0 14px 14px}
+  .banner{padding:12px;border:1px solid #f3d6e1;border-radius:12px;background:#fff;margin:10px 0}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .hidden{display:none !important}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .tab{padding:6px 12px;border:1px solid #f3d6e1;border-radius:999px;cursor:pointer;background:#fff}
+  .tab.active{background:#ffe6ef;border-color:#f1c3d3}
+  .table{width:100%;border-collapse:collapse;background:#fff}
+  .table th,.table td{border:1px solid #f3d6e1;padding:6px 8px;font-size:13px}
+  .table th{background:#fff0f6}
+  .login{max-width:520px;margin:30px auto;padding:16px;border:1px solid #f3d6e1;border-radius:14px;background:#fff}
+  .login h2{margin:0 0 6px 0}
+  .note{font-size:12px;color:#6f6f7a}
+  .callout{border-left:4px solid #ff80b3;background:#fff0f6;padding:10px;border:1px solid #f3d6e1;border-radius:8px}
+  a{color:#d24a87}
+</style>
+</head>
+<body>
+
+<div id="loginView" class="login">
+  <h2>Лучевой центр — вход</h2>
+  <div class="callout" style="margin:8px 0 12px 0">
+    <b>Как войти администратору?</b><br>
+    Логин: <code>admin</code> &nbsp; Пароль: <code>admin</code><br>
+    Или нажмите кнопку ниже — войдёте автоматически.
+  </div>
+  <div class="controls" style="margin-bottom:8px">
+    <input id="loginUser" placeholder="Логин" value="admin">
+    <input id="loginPass" type="password" placeholder="Пароль" value="admin">
+    <button id="loginBtn" class="primary">Войти</button>
+    <button id="loginAsAdmin" class="mini">Войти как админ (demo)</button>
+  </div>
+  <div class="note">Пациентский режим: добавьте <code>#patient</code> к ссылке. Самозапись доступна 17:00–21:00.</div>
+</div>
+
+<header id="appHeader" class="hidden">
+  <img src="logo.svg" alt="Лучевой центр" style="height:36px;vertical-align:middle;margin-right:8px"><h1 id="title">Лучевой центр — 5 кабинетов • финальная сборка</h1>
+  <div class="controls" id="adminControls">
+    <label>Пользователь: <b id="whoami"></b> (<a href="#" id="logout">выход</a>)</label>
+    <label>Дата <input type="date" id="datePicker"></label>
+    <label>Роль
+      <select id="roleSelect">
+        <option value="admin">Администратор</option>
+        <option value="registrar">Регистратор</option>
+        <option value="doctor">Врач</option>
+        <option value="chieflab">Главный лаборант</option>
+      </select>
+    </label>
+    <label>Кабинет <select id="roomSelect"></select></label>
+    <button id="prevDay">− день</button>
+    <button id="nextDay">+ день</button>
+    <button id="nextWeek">+ неделя</button>
+    <button id="todayBtn">Сегодня</button>
+    <span class="note" id="rangeHint"></span>
+    <button id="exportBtn">Экспорт CSV</button>
+    <button id="qrBtn">QR/ссылка для пациентов</button>
+    <button id="goPatient">Режим пациента</button>
+  </div>
+</header>
+
+<main id="adminMain" class="hidden">
+  <div class="banner">
+    <div class="two">
+      <div>
+        <b>Список врачей</b>
+        <div class="note">Пациенты смогут выбрать врача при записи. Отредактируйте ниже (через запятую).</div>
+        <div class="controls">
+          <input id="doctorsBox" style="min-width:520px" value="Багенова А.К. (Врач-сонолог), Нурахтаова И.Д. (Врач-радиолог), Жайдарбекова А.Ж. (Врач-радиолог), Мухатов Т.З. (Врач-радиолог), Кабидуллинова А.С. (Врач-радиолог), Сатенова З.К. (Врач-радиолог), Молдабекова С.У. (Врач-радиолог), Саукетлан С.Б. (Врач-радиолог), Гончарова К.А. (Врач-радиолог)">
+          <button id="saveDoctors" class="mini">Сохранить врачей</button>
+        </div>
+      </div>
+      <div>
+        <b>Рентген-лаборанты и смена</b>
+        <div class="controls">
+          <textarea id="labsBox" rows="4" placeholder="ФИО через перевод строки">Канатгали Рауан
+Рауль Мажган
+Калимов Ескендир
+Сейпулов Мерген
+Абилкасова Айдана
+Кулайбергенов Е.Б.
+Битимбаева Жемисгуль
+Томахалиева Айжан</textarea>
+        </div>
+        <div class="controls">
+          <select id="dutyLab"></select>
+          <button id="saveDutyLab" class="mini">Сохранить смену</button>
+          <button id="labsToDoc" class="mini">Word (doc)</button>
+          <button id="labsToCsv" class="mini">Excel (csv)</button>
+          <button id="labsSave" class="mini">Сохранить список</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="legend">
+    <span>свободно</span><span class="booked">занято</span><span class="arrived">пришел</span><span class="noshow">no-show</span>
+  </div>
+
+  <div class="tabs" id="roomTabs"></div>
+  <div id="grid" class="grid"></div>
+
+  <div class="banner">
+    <b>Редактор услуг (админ)</b>
+    <div class="note">Поля: код, группа/КЗГ, наименование, цена, подготовка, адрес. Есть импорт из CSV.</div>
+    <div class="controls">
+      <input id="svcCode" placeholder="Код">
+      <input id="svcGroup" placeholder="Группа/КЗГ">
+      <input id="svcName" placeholder="Наименование услуги" style="min-width:220px">
+      <input id="svcPrice" type="number" min="0" step="1" placeholder="Цена, ₸" style="width:120px">
+      <input id="svcPrep" placeholder="Подготовка" style="min-width:180px">
+      <input id="svcAddr" placeholder="Адрес" style="min-width:220px" value="Лучевой центр, г. Усть-Каменогорск, ул. Потанина 6/1
+Google карты: https://goo.gl/maps/JxfgAfZjDR8GvZQd7
+2ГИС: https://2gis.kz/ust-kamenogorsk/geo/70000001061217492">
+      <button id="svcAdd" class="mini">Добавить/обновить</button>
+      <input id="csvFile" type="file" accept=".csv" style="display:none">
+      <button id="csvImport" class="mini">Импорт тарифов из CSV</button>
+    </div>
+    <table class="table" id="svcTable">
+      <thead><tr><th>Код</th><th>Группа</th><th>Услуга</th><th>Цена</th><th>Подготовка</th><th>Адрес</th><th>Удалить</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</main>
+
+<main id="patientMain" class="hidden">
+  <div class="banner" id="gate" style="display:none">
+    <b id="gateTitle">Онлайн-запись закрыта</b>
+    <div id="gateMsg" class="note"></div>
+    <div class="note" style="margin-top:6px">Самозапись доступна ежедневно с 17:00 до 21:00 (Азия/Алматы). В остальное время обратитесь к регистратуре.</div>
+  </div>
+
+  <div id="patientUI" class="hidden">
+    <div class="banner">
+      <b>Онлайн-запись (17:00–21:00)</b>
+      <div class="note">Выберите кабинет, время, услугу и (по желанию) врача. Тип: Платный или По направлению.</div>
+    </div>
+    <div class="banner">
+      <div class="controls">
+        <label>Дата <input type="date" id="p_date"></label>
+        <label>Кабинет <select id="p_room"></select></label>
+        <label>Услуга <select id="p_service"></select></label>
+        <label>Врач (необязательно) <select id="p_doctor"></select></label>
+        <label>Тип <select id="p_ptype"><option>Платный</option><option>По направлению</option></select></label>
+      </div>
+      <div class="note" id="p_price"></div>
+    </div>
+    <div class="banner">
+      <div id="patientSlots"></div>
+    </div>
+  </div>
+</main>
+
+<dialog id="dlg">
+  <div class="dlg">
+    <h3 id="dlgTitle">Запись</h3>
+    <div class="form two">
+      <div>
+        <label>Дата/время <input id="slotTime" type="text" readonly></label>
+        <label>Кабинет <select id="room"></select></label>
+        <label>Процедура <select id="service"></select></label>
+        <label>Врач <select id="doctor"></select></label>
+        <label>Тип пациента
+          <select id="ptype"><option>Платный</option><option>По направлению</option></select>
+        </label>
+        <label>Статус
+          <select id="status">
+            <option value="booked" selected>забронировано</option>
+            <option value="confirmed">подтверждено</option>
+            <option value="arrived">пришел</option>
+            <option value="noshow">no-show</option>
+            <option value="cancelled">отменено</option>
+          </select>
+        </label>
+      </div>
+      <div>
+        <label>Пациент (ФИО) <input id="patient" type="text" required maxlength="120" placeholder="Иванов Иван"></label>
+        <label>Телефон/ИИН <input id="contact" type="text" maxlength="32" placeholder="+7 7xx xxx xx xx / ИИН"></label>
+        <label>Цена (₸) <input id="price" type="number" min="0" step="1" placeholder="0"></label>
+        <label>Комментарий <textarea id="comment" rows="3" maxlength="300" placeholder="Контраст / подготовка / примечание"></textarea></label>
+        <div class="controls"><a id="waLink" href="#" target="_blank">WhatsApp пациенту</a></div>
+      </div>
+    </div>
+    <input type="hidden" id="editKey">
+    <div class="actions">
+      <div class="muted" id="ruleHint"></div>
+      <div>
+        <button id="btnCancel">Отмена</button>
+        <button id="btnDelete" class="danger">Удалить</button>
+        <button id="btnSave" class="primary">Сохранить</button>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<footer>Финальная сборка: врачи и лаборанты встроены. Самозапись 17:00–21:00. CSV-импорт тарифов. Адрес с картами в каждом сообщении.</footer>
+
+<script>
+function pad(n){return String(n).padStart(2,'0')}
+function toMinutes(h,m){return h*60+m}
+function labelFor(min){ const h=Math.floor(min/60), mm=min%60; return (h>=24?pad(h-24):pad(h))+":"+pad(mm)+(h>=24?" (след. день)":"") }
+function todayISO(){return new Date().toISOString().slice(0,10)}
+function addDays(d, n){ const dt=new Date(d); dt.setDate(dt.getDate()+n); return dt.toISOString().slice(0,10) }
+const START = toMinutes(7,0), END = toMinutes(26,0), STEP = 15;
+const PS = toMinutes(17,0), PE = toMinutes(21,0);
+const MIN_DATE = todayISO(), MAX_DATE = addDays(MIN_DATE, 60);
+let rooms = ["Кабинет 1 (КТ)","Кабинет 2 (КТ)","Кабинет 3 (МРТ)","Кабинет 4 (УЗИ)","Кабинет 5 (Рентген/ММГ)"];
+
+/*** Auth ***/
+let users = JSON.parse(localStorage.getItem('lc:users')||'null') || [
+  {login:'admin', pass:'admin', role:'admin', name:'Администратор'},
+  {login:'reg1', pass:'1234', role:'registrar', name:'Регистратор 1'},
+  {login:'reg2', pass:'1234', role:'registrar', name:'Регистратор 2'},
+  {login:'reg3', pass:'1234', role:'registrar', name:'Регистратор 3'},
+  {login:'doc1', pass:'1234', role:'doctor', name:'Врач 1'},
+  {login:'doc2', pass:'1234', role:'doctor', name:'Врач 2'},
+  {login:'lab1', pass:'1234', role:'chieflab', name:'Рентген-лаборант'}
+];
+let session = null;
+const loginView = document.getElementById('loginView');
+const appHeader = document.getElementById('appHeader');
+const adminMain = document.getElementById('adminMain');
+const patientMain = document.getElementById('patientMain');
+const whoami = document.getElementById('whoami');
+function showApp(v){ loginView.classList.toggle('hidden', v); appHeader.classList.toggle('hidden', !v); adminMain.classList.toggle('hidden', !v); }
+function doLogin(login, pass){
+  const u = users.find(x=>x.login===login && x.pass===pass);
+  if (!u) return false;
+  session = {login:u.login, role:u.role, name:u.name};
+  localStorage.setItem('lc:session', JSON.stringify(session));
+  return true;
+}
+document.getElementById('loginBtn').onclick = ()=>{ const u=document.getElementById('loginUser').value, p=document.getElementById('loginPass').value; if (doLogin(u,p)) initAfterLogin(); else alert('Неверные логин/пароль'); };
+document.getElementById('loginAsAdmin').onclick = ()=>{ if (doLogin('admin','admin')) initAfterLogin(); };
+document.getElementById('logout').onclick = (e)=>{ e.preventDefault(); session=null; localStorage.removeItem('lc:session'); location.reload(); };
+function restoreSession(){ try{ session = JSON.parse(localStorage.getItem('lc:session')||'null'); }catch(e){ session=null } return !!session }
+function initAfterLogin(){
+  showApp(true);
+  document.getElementById('roleSelect').value = session.role;
+  whoami.textContent = session.name+' ('+session.role+')';
+  initCommon(); renderAll();
+}
+if (restoreSession()){ initAfterLogin(); }
+
+/*** Common ***/
+const datePicker = document.getElementById('datePicker');
+const roomSelect = document.getElementById('roomSelect');
+const roomTabs = document.getElementById('roomTabs');
+const grid = document.getElementById('grid');
+const rangeHint = document.getElementById('rangeHint');
+function clampDate(v){ if (v<MIN_DATE) return MIN_DATE; if (v>MAX_DATE) return MAX_DATE; return v; }
+function initCommon(){
+  datePicker.min=MIN_DATE; datePicker.max=MAX_DATE; datePicker.value = clampDate(datePicker.value||MIN_DATE);
+  rangeHint.textContent = 'доступно: '+MIN_DATE+' … '+MAX_DATE;
+  roomSelect.innerHTML = rooms.map(r=>'<option>'+r+'</option>').join('');
+  renderRoomTabs(roomSelect.value||rooms[0]);
+  document.getElementById('prevDay').onclick = ()=>{ datePicker.value = clampDate(addDays(datePicker.value,-1)); renderAll(); };
+  document.getElementById('nextDay').onclick = ()=>{ datePicker.value = clampDate(addDays(datePicker.value,+1)); renderAll(); };
+  document.getElementById('nextWeek').onclick = ()=>{ datePicker.value = clampDate(addDays(datePicker.value,+7)); renderAll(); };
+  document.getElementById('todayBtn').onclick = ()=>{ datePicker.value = MIN_DATE; renderAll(); };
+  document.getElementById('goPatient').onclick = ()=>{ location.hash="#patient"; location.reload(); };
+}
+roomSelect.onchange = ()=> renderAll();
+document.getElementById('roleSelect').onchange = ()=> renderAll();
+datePicker.onchange = ()=>{ datePicker.value = clampDate(datePicker.value); renderAll(); };
+function renderRoomTabs(selected){
+  roomTabs.innerHTML = "";
+  rooms.forEach(r=>{
+    const b = document.createElement('div');
+    b.className = "tab"+(r===selected?" active":"");
+    b.textContent = r;
+    b.onclick = ()=>{ roomSelect.value = r; renderAll(); };
+    roomTabs.appendChild(b);
+  });
+}
+
+/*** Tariffs & services ***/
+function loadTariffsObj(){ try{ return JSON.parse(localStorage.getItem('lc:tariffs')||'{}') }catch(e){ return {} } }
+function saveTariffsObj(obj){ localStorage.setItem('lc:tariffs', JSON.stringify(obj)) }
+function listServices(room){ const obj = loadTariffsObj(); return obj[room]||[] }
+function getService(room, name){ return listServices(room).find(s=>s.name===name) || null }
+
+/*** Services editor ***/
+const svcTable = document.getElementById('svcTable').querySelector('tbody');
+const svcCode = document.getElementById('svcCode');
+const svcGroup = document.getElementById('svcGroup');
+const svcName = document.getElementById('svcName');
+const svcPrice = document.getElementById('svcPrice');
+const svcPrep = document.getElementById('svcPrep');
+const svcAddr = document.getElementById('svcAddr');
+document.getElementById('svcAdd').onclick = ()=>{
+  const room = roomSelect.value||rooms[0];
+  if (!svcName.value){ alert('Введите наименование услуги'); return; }
+  const obj = loadTariffsObj(); obj[room]=obj[room]||[];
+  const svc = {code:svcCode.value.trim(), group:svcGroup.value.trim(), name:svcName.value.trim(), price:Number(svcPrice.value||0), prep:svcPrep.value.trim(), addr:svcAddr.value.trim()||"Лучевой центр, г. Усть-Каменогорск, ул. Потанина 6/1
+Google карты: https://goo.gl/maps/JxfgAfZjDR8GvZQd7
+2ГИС: https://2gis.kz/ust-kamenogorsk/geo/70000001061217492"};
+  const i = obj[room].findIndex(x=>x.name===svc.name);
+  if (i>=0) obj[room][i]=svc; else obj[room].push(svc);
+  saveTariffsObj(obj);
+  svcCode.value=svcGroup.value=svcName.value=svcPrep.value=svcAddr.value=""; svcPrice.value="";
+  renderSvcTable(room);
+};
+function renderSvcTable(room){
+  const list = listServices(room);
+  svcTable.innerHTML = "";
+  list.forEach(s=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = '<td>'+(s.code||"")+'</td><td>'+(s.group||"")+'</td><td>'+s.name+'</td><td>'+((s.price||0).toLocaleString())+' ₸</td><td>'+(s.prep||"")+'</td><td style="white-space:pre-line">'+(s.addr||"")+'</td><td><button class="mini danger">×</button></td>';
+    tr.querySelector('button').onclick = ()=>{ const obj=loadTariffsObj(); obj[room]=(obj[room]||[]).filter(x=>x.name!==s.name); saveTariffsObj(obj); renderSvcTable(room); };
+    tr.onclick = (e)=>{ if (e.target.tagName==='BUTTON') return; svcCode.value=s.code||""; svcGroup.value=s.group||""; svcName.value=s.name; svcPrice.value=s.price||0; svcPrep.value=s.prep||""; svcAddr.value=s.addr||""; };
+    svcTable.appendChild(tr);
+  });
+}
+
+/*** Doctors & labs (prefilled) ***/
+let doctors = (localStorage.getItem("lc:doctors")||"Багенова А.К. (Врач-сонолог), Нурахтаова И.Д. (Врач-радиолог), Жайдарбекова А.Ж. (Врач-радиолог), Мухатов Т.З. (Врач-радиолог), Кабидуллинова А.С. (Врач-радиолог), Сатенова З.К. (Врач-радиолог), Молдабекова С.У. (Врач-радиолог), Саукетлан С.Б. (Врач-радиолог), Гончарова К.А. (Врач-радиолог)").split(",").map(s=>s.trim()).filter(Boolean);
+document.getElementById('saveDoctors').onclick = ()=>{
+  const box=document.getElementById('doctorsBox');
+  doctors = box.value.split(",").map(s=>s.trim()).filter(Boolean);
+  localStorage.setItem("lc:doctors", doctors.join(", "));
+  alert("Список врачей сохранён");
+};
+function loadLabs(){ return (localStorage.getItem('lc:labs')||"Канатгали Рауан
+Рауль Мажган
+Калимов Ескендир
+Сейпулов Мерген
+Абилкасова Айдана
+Кулайбергенов Е.Б.
+Битимбаева Жемисгуль
+Томахалиева Айжан").split('\n').map(s=>s.trim()).filter(Boolean) }
+function saveLabs(list){ localStorage.setItem('lc:labs', list.join('\n')) }
+const labsBox = document.getElementById('labsBox');
+const dutyLab = document.getElementById('dutyLab');
+function renderLabsUI(){
+  const list = loadLabs();
+  labsBox.value = list.join('\n');
+  dutyLab.innerHTML = list.map(n=>'<option>'+n+'</option>').join('');
+  const cur = localStorage.getItem('lc:dutyLab')||''; if (cur) dutyLab.value=cur;
+}
+renderLabsUI();
+document.getElementById('labsSave').onclick = ()=>{ const arr=labsBox.value.split('\n').map(s=>s.trim()).filter(Boolean); saveLabs(arr); renderLabsUI(); alert('Список лаборантов сохранён'); };
+document.getElementById('saveDutyLab').onclick = ()=>{ localStorage.setItem('lc:dutyLab', dutyLab.value); alert('Смена сохранена'); };
+document.getElementById('labsToCsv').onclick = ()=>{ const csv=loadLabs().map(n=>'"'+n.replace(/"/g,'""')+'"').join('\n'); const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"})); a.download='lab_techs.csv'; a.click(); };
+document.getElementById('labsToDoc').onclick = ()=>{ const html='<html><head><meta charset="utf-8"></head><body><h2>Список рентген-лаборантов</h2><ul>'+loadLabs().map(n=>'<li>'+n+'</li>').join('')+'</ul>
+<script>
+// Автовход: добавьте ?autologin или #admin к ссылке
+(function(){
+  try {
+    if (location.search.includes('autologin') || location.hash==='#admin') {
+      // дождаться загрузки элементов и выполнить авторизацию демо-админом
+      const t = setInterval(function(){
+        const btn = document.getElementById('loginAsAdmin');
+        if (btn) { btn.click(); clearInterval(t); }
+      }, 100);
+      setTimeout(()=>clearInterval(t), 5000);
+    }
+  } catch(e){}
+})();
+</script>
+
+</body></html>'; const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([html],{type:"application/msword"})); a.download='lab_techs.doc'; a.click(); };
+
+/*** Access rules ***/
+function canWrite(role, minute){
+  if (role==="admin" || role==="doctor" || role==="chieflab") return true;
+  if (role==="registrar") return minute>=toMinutes(7,0) && minute<toMinutes(17,0);
+  return false;
+}
+
+/*** Storage per day/room ***/
+function kDay(d, room){ return "lc:"+d+":"+room }
+function loadDayRoom(d, room){ try{ return JSON.parse(localStorage.getItem(kDay(d,room))||"{}") }catch(e){ return {} } }
+function saveDayRoom(d, room, obj){ localStorage.setItem(kDay(d,room), JSON.stringify(obj)) }
+
+/*** Grid & dialog ***/
+const dlg = document.getElementById('dlg');
+const slotTime = document.getElementById('slotTime');
+const roomSel = document.getElementById('room');
+const serviceSel = document.getElementById('service');
+const doctorSel = document.getElementById('doctor');
+const ptypeSel = document.getElementById('ptype');
+const statusSel = document.getElementById('status');
+const patientInp = document.getElementById('patient');
+const contactInp = document.getElementById('contact');
+const priceInp = document.getElementById('price');
+const commentInp = document.getElementById('comment');
+const waLink = document.getElementById('waLink');
+const editKey = document.getElementById('editKey');
+const ruleHint = document.getElementById('ruleHint');
+
+function fillServiceOptions(room, select){
+  const list = listServices(room);
+  select.innerHTML = '<option value="">— выберите —</option>'+list.map(s=>'<option>'+s.name+'</option>').join('');
+}
+function fillDoctorOptions(select){ select.innerHTML = doctors.map(n=>'<option>'+n+'</option>').join(''); }
+function composeWhatsAppLink(phone, text){ const num=(phone||"").replace(/\D+/g,""); const base=num?('https://wa.me/'+num):'https://wa.me/'; return base+"?text="+encodeURIComponent(text); }
+function buildMessage(d, k, room, svcName, doc, fio, ptype){
+  const h=Number(k); const timeLabel = (h>=24?pad(h/60-24):pad(h/60))+":"+pad(h%60)+(h>=24?" (след. день)":"");
+  const svc = getService(room, svcName) || {prep:"",addr:"Лучевой центр, г. Усть-Каменогорск, ул. Потанина 6/1
+Google карты: https://goo.gl/maps/JxfgAfZjDR8GvZQd7
+2ГИС: https://2gis.kz/ust-kamenogorsk/geo/70000001061217492"};
+  const lead = ptype==="По направлению" ? "по направлению" : "платно";
+  return 'Уважаемый(ая) '+(fio||"пациент")+', подтверждаем запись ('+lead+'): '+svcName+' в '+room+'. Врач: '+doc+'. Время: '+timeLabel+', дата: '+d+'. Подготовка: '+(svc.prep||"-")+'. Адрес:\n'+svc.addr;
+}
+
+function renderGrid(d, room, role){
+  const data = loadDayRoom(d, room);
+  grid.innerHTML = "";
+  const timeCol = document.createElement('div'); timeCol.className="time-col";
+  const slotCol = document.createElement('div'); slotCol.className="slot-col";
+  grid.appendChild(timeCol); grid.appendChild(slotCol);
+  for(let t=START; t<END; t+=STEP){
+    const tr = document.createElement('div'); tr.className="row time"; tr.textContent = labelFor(t); timeCol.appendChild(tr);
+    const sr = document.createElement('div'); sr.className="row slot";
+    const k=String(t), appt=data[k], writable=canWrite(role,t);
+    if (!appt){
+      const pill = document.createElement('div'); pill.className="pill free"; pill.textContent="свободно";
+      if (writable){ pill.style.cursor="pointer"; pill.onclick=()=> openDialog(d, room, k, null, role, t); }
+      sr.appendChild(pill);
+    } else {
+      const pill = document.createElement('div'); pill.className="pill "+(appt.status||"booked");
+      const svc = getService(room, appt.service) || {code:"", group:""};
+      const meta = []; if (svc.code) meta.push('код '+svc.code); if (svc.group) meta.push(svc.group); if (appt.ptype) meta.push(appt.ptype);
+      const metaText = meta.length?(' <span class="label">'+meta.join(" • ")+'</span>'):"";
+      const priceLabel = (appt.price||0)?(' <span class="muted">('+((appt.price||0).toLocaleString())+' ₸)</span>'):"";
+      const docLabel = appt.doctor?(' — <i>'+appt.doctor+'</i>'):"";
+      pill.innerHTML = '<b>'+(appt.patient||"Без имени")+'</b> — '+(appt.service||"")+docLabel+priceLabel+metaText;
+      if (writable){ pill.style.cursor="pointer"; pill.onclick=()=> openDialog(d, room, k, appt, role, t); }
+      sr.appendChild(pill);
+    }
+    slotCol.appendChild(sr);
+  }
+}
+
+function openDialog(d, room, k, appt, role, minute){
+  roomSel.innerHTML = rooms.map(r=>'<option '+(r===room?'selected':'')+'>'+r+'</option>').join('');
+  fillServiceOptions(room, serviceSel);
+  fillDoctorOptions(doctorSel);
+  slotTime.value = d+' • '+labelFor(Number(k));
+  editKey.value = k;
+
+  if (appt){
+    serviceSel.value = appt.service||"";
+    doctorSel.value = appt.doctor||doctors[0]||"Дежурный врач";
+    patientInp.value = appt.patient||"";
+    contactInp.value = appt.contact||"";
+    const svc = getService(roomSel.value, serviceSel.value);
+    priceInp.value = appt.price!=null ? appt.price : (svc?svc.price:0);
+    statusSel.value = appt.status||"booked";
+    commentInp.value = appt.comment||"";
+    ptypeSel.value = appt.ptype||"Платный";
+  } else {
+    serviceSel.value = "";
+    doctorSel.value = doctors[0]||"Дежурный врач";
+    patientInp.value = "";
+    contactInp.value = "";
+    priceInp.value = "";
+    statusSel.value = "booked";
+    commentInp.value = "";
+    ptypeSel.value = "Платный";
+  }
+
+  const writable = canWrite(role, minute);
+  document.getElementById('btnSave').disabled = !writable;
+  document.getElementById('btnDelete').disabled = !writable;
+  ruleHint.textContent = writable ? "" : (role==="registrar" ? "Регистратор может записывать только 07:00–17:00" : "Недостаточно прав");
+
+  function updateWA(){
+    waLink.href = composeWhatsAppLink(contactInp.value, buildMessage(d, k, roomSel.value, serviceSel.value, doctorSel.value, patientInp.value, ptypeSel.value));
+  }
+  serviceSel.onchange = ()=>{ const svc=getService(roomSel.value, serviceSel.value); priceInp.value = svc?svc.price:0; updateWA(); };
+  roomSel.onchange = ()=>{ fillServiceOptions(roomSel.value, serviceSel); serviceSel.dispatchEvent(new Event('change')); updateWA(); };
+  doctorSel.onchange = updateWA; contactInp.oninput = updateWA; patientInp.oninput = updateWA; ptypeSel.onchange = updateWA;
+  updateWA();
+
+  dlg.showModal();
+}
+document.getElementById('btnCancel').onclick = ()=> dlg.close();
+document.getElementById('btnDelete').onclick = ()=>{
+  const d = document.getElementById('datePicker').value, room = roomSelect.value;
+  const data = loadDayRoom(d, room);
+  delete data[editKey.value];
+  saveDayRoom(d, room, data);
+  dlg.close(); renderAll();
+};
+document.getElementById('btnSave').onclick = ()=>{
+  const d = document.getElementById('datePicker').value, room = roomSelect.value;
+  const data = loadDayRoom(d, room);
+  const k = editKey.value;
+  if (!serviceSel.value){ alert("Выберите услугу"); return; }
+  if (!patientInp.value){ alert("Укажите ФИО пациента"); return; }
+  data[k] = {
+    service: serviceSel.value,
+    doctor: doctorSel.value || "Дежурный врач",
+    patient: patientInp.value.trim(),
+    contact: contactInp.value.trim(),
+    price: Number(priceInp.value||0),
+    status: statusSel.value,
+    ptype: ptypeSel.value,
+    comment: commentInp.value.trim()
+  };
+  saveDayRoom(d, room, data);
+  dlg.close(); renderAll();
+};
+
+/*** Render admin ***/
+function renderAll(){
+  const d = document.getElementById('datePicker').value||MIN_DATE;
+  document.getElementById('roomSelect').innerHTML = rooms.map(r=>'<option>'+r+'</option>').join('');
+  renderRoomTabs(roomSelect.value||rooms[0]);
+  renderGrid(d, roomSelect.value||rooms[0], document.getElementById('roleSelect').value||'registrar');
+  renderSvcTable(roomSelect.value||rooms[0]);
+  renderPatientInit();
+}
+
+/*** Patient mode (17–21 lock) ***/
+const gate = document.getElementById('gate');
+const gateTitle = document.getElementById('gateTitle');
+const gateMsg = document.getElementById('gateMsg');
+const patientUI = document.getElementById('patientUI');
+function withinWindow(){ const now=new Date(); const total=now.getHours()*60+now.getMinutes(); return total>=PS && total<PE; }
+function showGate(){
+  if(!gate) return;
+  gate.style.display='block';
+  patientUI?.classList.add('hidden');
+  const now=new Date(); const total=now.getHours()*60+now.getMinutes();
+  if (total<PS){ const mins=PS-total, hh=Math.floor(mins/60), mm=mins%60; gateTitle.textContent="Онлайн-запись ещё не открыта"; gateMsg.textContent="Откроется сегодня в 17:00. До начала осталось: " + (hh? (hh+" ч "):"") + pad(mm) + " мин."; }
+  else { gateTitle.textContent="Онлайн-запись закрыта"; gateMsg.textContent="Завтра откроется в 17:00."; }
+}
+function showPatientUI(){
+  if(!gate) return;
+  gate.style.display='none';
+  patientUI?.classList.remove('hidden');
+  initPatientUI();
+}
+function renderPatientInit(){
+  const isPatient = location.hash==="#patient";
+  if (!isPatient){ document.getElementById('patientMain').classList.add('hidden'); document.getElementById('adminMain').classList.remove('hidden'); return; }
+  document.getElementById('adminMain').classList.add('hidden');
+  document.getElementById('patientMain').classList.remove('hidden');
+  if (withinWindow()) showPatientUI(); else showGate();
+  setInterval(()=>{ const open=withinWindow(); if (open && gate.style.display!=='none') showPatientUI(); if (!open && gate.style.display==='none') showGate(); }, 30000);
+}
+
+const p_date = document.getElementById('p_date');
+const p_room = document.getElementById('p_room');
+const p_service = document.getElementById('p_service');
+const p_doctor = document.getElementById('p_doctor');
+const p_ptype = document.getElementById('p_ptype');
+const p_price = document.getElementById('p_price');
+const patientSlots = document.getElementById('patientSlots');
+
+function initPatientUI(){
+  p_date.min=MIN_DATE; p_date.max=MAX_DATE; p_date.value=MIN_DATE;
+  p_room.innerHTML = rooms.map(r=>'<option>'+r+'</option>').join('');
+  fillPatientServices(p_room.value||rooms[0]); fillPatientDoctors(); renderPatientSlots(p_date.value, p_room.value||rooms[0]);
+  p_room.onchange = ()=>{ fillPatientServices(p_room.value); renderPatientSlots(p_date.value, p_room.value); };
+}
+function fillPatientServices(room){
+  const list = listServices(room);
+  p_service.innerHTML = list.map(s=>'<option>'+s.name+'</option>').join('');
+  const s = list[0]; p_price.textContent = s?('Код: '+(s.code||"-")+', Группа: '+(s.group||"-")+'. Цена: '+((s.price||0).toLocaleString())+' ₸. Подготовка: '+(s.prep||"-")+'.'):"";
+}
+function fillPatientDoctors(){ p_doctor.innerHTML = ['(назначить автоматически)'].concat(doctors).map(n=>'<option>'+n+'</option>').join(''); }
+function renderPatientSlots(d, room){
+  patientSlots.innerHTML = "";
+  const data = loadDayRoom(d, room);
+  for (let t=PS; t<PE; t+=STEP){
+    const k=String(t), appt=data[k];
+    const row = document.createElement('div'); row.className="row slot";
+    if (!appt){
+      const btn = document.createElement('button'); btn.className="primary"; btn.textContent = labelFor(t) + " — записаться";
+      btn.onclick = ()=> patientBook(d, room, k);
+      row.appendChild(btn);
+    } else {
+      const span = document.createElement('span'); span.textContent = labelFor(t)+" — занято"; row.appendChild(span);
+    }
+    patientSlots.appendChild(row);
+  }
+}
+function patientBook(d, room, k){
+  const name = prompt("ФИО пациента"); if (!name) return;
+  const phone = prompt("Телефон или ИИН"); if (!phone) return;
+  let doc = p_doctor.value; if (!doc || doc==="(назначить автоматически)") doc = doctors[0]||"Дежурный врач";
+  const svcName = p_service.value; const svcObj = getService(room, svcName)||{price:0};
+  const ptype = p_ptype.value||"Платный";
+  const data = loadDayRoom(d, room);
+  if (data[k]){ alert("Этот слот уже занят."); renderPatientSlots(d, room); return; }
+  data[k] = { service:svcName, doctor:doc, patient:name, contact:phone, price:svcObj.price, status:"booked", ptype:ptype, comment:"(самозапись)" };
+  saveDayRoom(d, room, data);
+  alert("Заявка принята. Мы свяжемся для подтверждения.");
+  renderPatientSlots(d, room);
+}
+
+/*** CSV import for tariffs ***/
+document.getElementById('csvImport').onclick=()=> document.getElementById('csvFile').click();
+document.getElementById('csvFile').onchange=(e)=>{
+  const f=e.target.files[0]; if(!f) return;
+  const reader=new FileReader();
+  reader.onload=()=>{
+    const text=reader.result; const lines=text.split(/\r?\n/).filter(Boolean);
+    const header=lines.shift().split(',').map(s=>s.trim().toLowerCase());
+    const idx={}; ['code','group','name','price','prep','addr'].forEach(k=> idx[k]=header.indexOf(k));
+    const room=roomSelect.value||rooms[0];
+    const obj=loadTariffsObj(); obj[room]=obj[room]||[];
+    lines.forEach(line=>{
+      const cells=line.match(/("([^"]|"")*"|[^,]*)/g).filter((_,i)=> i%2==0);
+      function cell(k){ const v=cells[idx[k]]||''; return v.replace(/^"|"$/g,'').replace(/""/g,'"'); }
+      const rec={ code:cell('code'), group:cell('group'), name:cell('name'), price:Number(cell('price')||0), prep:cell('prep'), addr:cell('addr') };
+      const i=obj[room].findIndex(x=>x.name===rec.name); if(i>=0) obj[room][i]=rec; else obj[room].push(rec);
+    });
+    saveTariffsObj(obj); renderSvcTable(room);
+    alert('Импорт завершён');
+  };
+  reader.readAsText(f);
+};
+
+/*** Export CSV of schedule ***/
+function exportRoomCsv(d, room){
+  const data = loadDayRoom(d, room);
+  const list = listServices(room);
+  function svcByName(n){ return list.find(s=>s.name===n)||{} }
+  let rows = [["Дата","Время","Кабинет","Код","Группа","Услуга","Тип пациента","Врач","Пациент","Контакт","Цена,₸","Статус","Комментарий"]];
+  Object.keys(data).sort((a,b)=>Number(a)-Number(b)).forEach(k=>{
+    const a = data[k]; const s = svcByName(a.service);
+    rows.push([d, labelFor(Number(k)), room, s.code||"", s.group||"", a.service||"", a.ptype||"", a.doctor||"", a.patient||"", a.contact||"", a.price||0, a.status||"", a.comment||""]);
+  });
+  const csv = rows.map(r=>r.map(v=>String(v).replaceAll('"','""')).map(v=>'"'+v+'"').join(",")).join("\n");
+  const blob = new Blob([csv], {type:"text/csv;charset=utf-8;"});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'lc-'+d+'-'+room+'.csv'; a.click();
+}
+document.getElementById('exportBtn').onclick = ()=> exportRoomCsv(document.getElementById('datePicker').value||MIN_DATE, roomSelect.value||rooms[0]);
+document.getElementById('qrBtn').onclick = ()=> alert("Ссылка для пациентов: "+location.href.split('#')[0]+"#patient");
+</script>
+
+<script>
+// Автовход: добавьте ?autologin или #admin к ссылке
+(function(){
+  try {
+    if (location.search.includes('autologin') || location.hash==='#admin') {
+      // дождаться загрузки элементов и выполнить авторизацию демо-админом
+      const t = setInterval(function(){
+        const btn = document.getElementById('loginAsAdmin');
+        if (btn) { btn.click(); clearInterval(t); }
+      }, 100);
+      setTimeout(()=>clearInterval(t), 5000);
+    }
+  } catch(e){}
+})();
+</script>
+
+</body>
+</html>
